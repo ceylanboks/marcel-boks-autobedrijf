@@ -1,11 +1,33 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { Menu, X } from "lucide-react";
+
+// Webadres per pagina, bijvoorbeeld #/contact. Zo werken de terugknop en directe links.
+const PAGES = {
+  home: { slug: "", title: { nl: "APK en onderhoud in Schoonebeek", en: "Car service in Schoonebeek" } },
+  services: { slug: "werkzaamheden", title: { nl: "Werkzaamheden", en: "Services" } },
+  about: { slug: "over-ons", title: { nl: "Over ons", en: "About us" } },
+  contact: { slug: "contact", title: { nl: "Contact", en: "Contact" } },
+  appointment: { slug: "afspraak", title: { nl: "Afspraak plannen", en: "Schedule an appointment" } },
+};
+
+function pageFromHash() {
+  const slug = window.location.hash.replace(/^#\/?/, "");
+  return Object.keys(PAGES).find((key) => PAGES[key].slug === slug) ?? "home";
+}
+
+// Unsplash levert de foto op maat, in plaats van het zware origineel
+const photoUrl = (url, size) => `url("${url}?auto=format&fit=crop&q=70&${size}")`;
 
 export default function App() {
-  const [page, setPage] = useState("home");
+  const [page, setPage] = useState(pageFromHash);
   const [slide, setSlide] = useState(0);
-  const [submitted, setSubmitted] = useState(false);
+  // "idle" | "sending" | "sent" | "error"
+  const [formStatus, setFormStatus] = useState("idle");
   const [lang, setLang] = useState("nl");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuButtonRef = useRef(null);
+  const closeButtonRef = useRef(null);
 
 
   const slides = [
@@ -52,14 +74,46 @@ export default function App() {
     return () => clearInterval(timer);
   }, []);
 
+  // Zijbalk: focus op de sluitknop bij openen, sluiten met Escape
+  useEffect(() => {
+    if (!menuOpen) return;
+    const menuButton = menuButtonRef.current;
+    closeButtonRef.current?.focus();
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") setMenuOpen(false);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      menuButton?.focus();
+    };
+  }, [menuOpen]);
+
+  useEffect(() => {
+    const onHashChange = () => {
+      setPage(pageFromHash());
+      setMenuOpen(false);
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    document.title = `${PAGES[page].title[lang]} | Marcel Boks Autobedrijf`;
+  }, [page, lang]);
+
+  const goTo = (nextPage) => {
+    window.location.hash = `/${PAGES[nextPage].slug}`;
+    setMenuOpen(false);
+  };
+
   const containerStyle = {
     minHeight: "100vh",
     color: "white",
-    backgroundImage: `url(${slides[slide].image})`,
-    backgroundSize: "cover",
-    backgroundPosition: "center",
-    width: "100vw",
-overflowX: "hidden",
+    "--photo-landscape": photoUrl(slides[slide].image, "w=1920"),
+    "--photo-portrait": photoUrl(slides[slide].image, "w=1000&h=1600"),
   };
 
   const overlayStyle = {
@@ -78,45 +132,61 @@ overflowX: "hidden",
 
   const cardStyle = {
     backgroundColor: "rgba(0,0,0,0.6)",
-    padding: "30px",
+    padding: "clamp(18px, 4vw, 30px)",
     borderRadius: "12px",
     maxWidth: "800px",
     margin: "0 auto",
   };
 
   return (
-    <div style={containerStyle}>
-      <div style={overlayStyle}>
+    <div className="page-background" style={containerStyle}>
+      <div className="page-overlay" style={overlayStyle}>
         {/* HEADER */}
-        <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <header className="site-header">
           <h2>Marcel Boks Autobedrijf</h2>
-<nav
-  style={{
-    display: "flex",
-    gap: "15px",
-    flexWrap: "wrap",
-    justifyContent: "center",
-    textAlign: "center",
-  }}
+<button
+  ref={menuButtonRef}
+  type="button"
+  className="menu-button"
+  aria-label={lang === "nl" ? "Menu openen" : "Open menu"}
+  aria-expanded={menuOpen}
+  aria-controls="site-nav"
+  onClick={() => setMenuOpen(true)}
 >
-<button style={navButton} onClick={() => setPage("home")}>
+  <Menu size={26} aria-hidden="true" />
+</button>
+{menuOpen && (
+  <div className="menu-backdrop" onClick={() => setMenuOpen(false)} />
+)}
+<nav id="site-nav" className={menuOpen ? "site-nav is-open" : "site-nav"}>
+<button
+  ref={closeButtonRef}
+  type="button"
+  className="menu-close"
+  aria-label={lang === "nl" ? "Menu sluiten" : "Close menu"}
+  onClick={() => setMenuOpen(false)}
+>
+  <X size={26} aria-hidden="true" />
+</button>
+<button style={navButton} onClick={() => goTo("home")}>
   {lang === "nl" ? "Home" : "Home"}
 </button>
-<button style={navButton} onClick={() => setPage("services")}>
+<button style={navButton} onClick={() => goTo("services")}>
   {lang === "nl" ? "Werkzaamheden" : "Services"}
 </button>
-<button style={navButton} onClick={() => setPage("about")}>
+<button style={navButton} onClick={() => goTo("about")}>
   {lang === "nl" ? "Over ons" : "About us"}
 </button>
-<button style={navButton} onClick={() => setPage("contact")}>
+<button style={navButton} onClick={() => goTo("contact")}>
   {lang === "nl" ? "Contact" : "Contact"}
 </button>
-<button style={navButton} onClick={() => setPage("appointment")}>
+<button style={navButton} onClick={() => goTo("appointment")}>
   {lang === "nl" ? "Afspraak plannen" : "Schedule appointment"}
 </button>
           </nav>
         </header>
 <button
+  className="lang-button"
   onClick={() => setLang(lang === "nl" ? "en" : "nl")}
   style={{
     background: "none",
@@ -125,14 +195,13 @@ overflowX: "hidden",
     padding: "6px 10px",
     borderRadius: "6px",
     cursor: "pointer",
-    marginLeft: "10px",
   }}
 >
   {lang === "nl" ? "EN" : "NL"}
 </button>
         {/* HOME SLIDE */}
         {page === "home" && (
-          <div style={{ textAlign: "center", marginTop: "120px" }}>
+          <div style={{ textAlign: "center", marginTop: "clamp(32px, 12vh, 120px)" }}>
             <AnimatePresence mode="wait">
               <motion.div
                 key={slide}
@@ -148,7 +217,7 @@ overflowX: "hidden",
   {slides[slide].text[lang]}
 </p>
                 <button
-                  onClick={() => setPage("appointment")}
+                  onClick={() => goTo("appointment")}
                   style={{
                     marginTop: "20px",
                     padding: "12px 30px",
@@ -165,7 +234,7 @@ overflowX: "hidden",
         )}
 
         {/* CONTENT */}
-<main style={{ marginTop: "70px", padding: "0 10px" }}>
+<main className="site-main">
           <AnimatePresence mode="wait">
             <motion.div
               key={page}
@@ -287,28 +356,34 @@ overflowX: "hidden",
                 <div style={cardStyle}>
 <h2>{lang === "nl" ? "Afspraak plannen" : "Schedule an appointment"}</h2>
 <form
-  onSubmit={(e) => {
+  onSubmit={async (e) => {
     e.preventDefault();
-    setSubmitted(true);
+    setFormStatus("sending");
 
-    fetch("https://formspree.io/f/mdakjagz", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        naam: e.target.naam.value,
-        telefoon: e.target.telefoon.value,
-        email: e.target.email.value,
-        kenteken: e.target.kenteken.value,
-        bericht: e.target.bericht.value,
-      }),
-    });
+    try {
+      const response = await fetch("https://formspree.io/f/mdakjagz", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          naam: e.target.naam.value,
+          telefoon: e.target.telefoon.value,
+          email: e.target.email.value,
+          kenteken: e.target.kenteken.value,
+          bericht: e.target.bericht.value,
+        }),
+      });
+      setFormStatus(response.ok ? "sent" : "error");
+    } catch {
+      setFormStatus("error");
+    }
   }}
-  style={{ display: "grid", gap: "10px" }}
+  className="appointment-form"
 >
-  {submitted && (
-  <p style={{ marginTop: "15px", fontSize: "14px", opacity: 0.9 }}>
+  {formStatus === "sent" && (
+  <p role="status" style={{ marginTop: "15px", fontSize: "14px", opacity: 0.9 }}>
     {lang === "nl" ? (
       <>
         ✅ Bedankt voor uw aanvraag.<br />
@@ -318,6 +393,21 @@ overflowX: "hidden",
       <>
         ✅ Thank you for your request.<br />
         We will contact you as soon as possible.
+      </>
+    )}
+  </p>
+)}
+{formStatus === "error" && (
+  <p role="alert" style={{ marginTop: "15px", fontSize: "14px" }}>
+    {lang === "nl" ? (
+      <>
+        ❌ Het versturen is niet gelukt.<br />
+        Probeer het opnieuw of bel ons op 06-25472971.
+      </>
+    ) : (
+      <>
+        ❌ Your request could not be sent.<br />
+        Please try again or call us on 06-25472971.
       </>
     )}
   </p>
@@ -334,7 +424,7 @@ overflowX: "hidden",
       : "Description of the requested work"
   }
 />
-<button type="submit">
+<button type="submit" disabled={formStatus === "sending"}>
   {lang === "nl" ? "Versturen" : "Send"}
 </button>
 </form>                
@@ -348,17 +438,7 @@ overflowX: "hidden",
           © {new Date().getFullYear()} Marcel Boks Autobedrijf
         </footer>
       </div>
-      <footer
-  style={{
-    marginTop: "60px",
-    padding: "40px 20px",
-    backgroundColor: "rgba(0,0,0,0.85)",
-    display: "flex",
-    flexWrap: "wrap",
-    gap: "30px",
-    justifyContent: "space-between",
-  }}
->
+      <footer className="site-footer">
   {/* LINKS – LOGO / NAAM */}
   <div style={{ minWidth: "200px" }}>
     <h3 style={{ marginBottom: "10px" }}>Marcel Boks Autobedrijf</h3>
@@ -376,27 +456,27 @@ overflowX: "hidden",
     </h4>
     <ul style={{ listStyle: "none", padding: 0, lineHeight: "1.8" }}>
       <li>
-        <button style={navButton} onClick={() => setPage("home")}>
+        <button style={navButton} onClick={() => goTo("home")}>
           Home
         </button>
       </li>
       <li>
-        <button style={navButton} onClick={() => setPage("services")}>
+        <button style={navButton} onClick={() => goTo("services")}>
           {lang === "nl" ? "Werkzaamheden" : "Services"}
         </button>
       </li>
       <li>
-        <button style={navButton} onClick={() => setPage("about")}>
+        <button style={navButton} onClick={() => goTo("about")}>
           {lang === "nl" ? "Over ons" : "About us"}
         </button>
       </li>
       <li>
-        <button style={navButton} onClick={() => setPage("contact")}>
+        <button style={navButton} onClick={() => goTo("contact")}>
           Contact
         </button>
       </li>
       <li>
-        <button style={navButton} onClick={() => setPage("appointment")}>
+        <button style={navButton} onClick={() => goTo("appointment")}>
           {lang === "nl" ? "Afspraak plannen" : "Schedule appointment"}
         </button>
       </li>
@@ -430,17 +510,7 @@ overflowX: "hidden",
       ✉️ marcelboksautobedrijf@gmail.com
     </p>
   </div>
-  <div
-  style={{
-    position: "fixed",
-    bottom: "20px",
-    right: "20px",
-    display: "flex",
-    flexDirection: "column",
-    gap: "10px",
-    zIndex: 1000,
-  }}
->
+  <div className="contact-buttons">
   {/* BEL KNOP */}
   <a
     href="tel:06-25472971"
