@@ -71,6 +71,20 @@ button:focus-visible {
   align-items: center;
 }
 
+.home-link,
+.home-link:hover {
+  display: inline-block;
+  padding: 8px 0;
+  color: white;
+  font-weight: inherit;
+}
+
+.text-link,
+.text-link:hover {
+  color: white;
+  text-decoration: underline;
+}
+
 .site-nav {
   display: flex;
   flex-wrap: wrap;

@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Menu, X } from "lucide-react";
+import Privacy from "./Privacy.jsx";
 
 // Webadres per pagina, bijvoorbeeld #/contact. Zo werken de terugknop en directe links.
 const PAGES = {
@@ -9,6 +10,7 @@ const PAGES = {
   about: { slug: "over-ons", title: { nl: "Over ons", en: "About us" } },
   contact: { slug: "contact", title: { nl: "Contact", en: "Contact" } },
   appointment: { slug: "afspraak", title: { nl: "Afspraak plannen", en: "Schedule an appointment" } },
+  privacy: { slug: "privacy", title: { nl: "Privacyverklaring", en: "Privacy statement" } },
 };
 
 function pageFromHash() {
@@ -143,7 +145,7 @@ export default function App() {
       <div className="page-overlay" style={overlayStyle}>
         {/* HEADER */}
         <header className="site-header">
-          <h2>Marcel Boks Autobedrijf</h2>
+          <h2><a href="#/" className="home-link">Marcel Boks Autobedrijf</a></h2>
 <button
   ref={menuButtonRef}
   type="button"
@@ -352,6 +354,11 @@ export default function App() {
 
                 </div>
               )}
+              {page === "privacy" && (
+                <div style={cardStyle}>
+                  <Privacy lang={lang} />
+                </div>
+              )}
               {page === "appointment" && (
                 <div style={cardStyle}>
 <h2>{lang === "nl" ? "Afspraak plannen" : "Schedule an appointment"}</h2>
@@ -427,6 +434,12 @@ export default function App() {
 <button type="submit" disabled={formStatus === "sending"}>
   {lang === "nl" ? "Versturen" : "Send"}
 </button>
+<p style={{ margin: 0, fontSize: "14px" }}>
+  {lang === "nl" ? "Hoe wij met uw gegevens omgaan, leest u in onze " : "Read how we handle your data in our "}
+  <a className="text-link" href="#/privacy">
+    {lang === "nl" ? "privacyverklaring" : "privacy statement"}
+  </a>.
+</p>
 </form>                
 </div>
               )}
@@ -478,6 +491,11 @@ export default function App() {
       <li>
         <button style={navButton} onClick={() => goTo("appointment")}>
           {lang === "nl" ? "Afspraak plannen" : "Schedule appointment"}
+        </button>
+      </li>
+      <li>
+        <button style={navButton} onClick={() => goTo("privacy")}>
+          {lang === "nl" ? "Privacyverklaring" : "Privacy statement"}
         </button>
       </li>
     </ul>
