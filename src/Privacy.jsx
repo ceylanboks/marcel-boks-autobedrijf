@@ -17,7 +17,7 @@ function PrivacyNl() {
   return (
     <>
       <h2>Privacyverklaring</h2>
-      <p>Laatst bijgewerkt: 28 december 2026</p>
+      <p>Laatst bijgewerkt: 29 december 2026</p>
       <p>
         Marcel Boks Autobedrijf gaat zorgvuldig met uw persoonsgegevens om. Hieronder leest u
         welke gegevens wij via deze website krijgen, waarvoor wij die gebruiken en wat uw rechten
@@ -54,7 +54,7 @@ function PrivacyNl() {
         <li>Formspree verwerkt het afspraakformulier en stuurt uw aanvraag naar ons door.</li>
         <li>In Google Gmail ontvangen wij uw aanvraag en e-mails.</li>
         <li>
-          Bij Vercel staat onze website. Vercel verwerkt technische gegevens, zoals uw IP-adres.
+          Bij Netlify staat onze website. Netlify verwerkt technische gegevens, zoals uw IP-adres.
         </li>
         <li>
           Google Maps toont de kaart op de pagina’s Over ons en Contact. Als u die pagina’s opent,
@@ -107,7 +107,7 @@ function PrivacyEn() {
   return (
     <>
       <h2>Privacy statement</h2>
-      <p>Last updated: 28 December 2026</p>
+      <p>Last updated: 29 December 2026</p>
       <p>
         Marcel Boks Autobedrijf handles your personal data with care. Below you can read which data
         we receive through this website, what we use it for and what your rights are.
@@ -145,7 +145,7 @@ function PrivacyEn() {
         <li>Formspree processes the appointment form and forwards your request to us.</li>
         <li>We receive your request and emails in Google Gmail.</li>
         <li>
-          Vercel hosts our website. Vercel processes technical data, such as your IP address.
+          Netlify hosts our website. Netlify processes technical data, such as your IP address.
         </li>
         <li>
           Google Maps shows the map on the About us and Contact pages. When you open those pages,
