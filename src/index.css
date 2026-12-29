@@ -117,10 +117,18 @@ button:focus-visible {
 
 .home-link,
 .home-link:hover {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
   padding: 8px 0;
   color: white;
   font-weight: inherit;
+}
+
+.header-logo {
+  flex-shrink: 0;
+  width: auto;
+  height: clamp(36px, 5vw, 48px);
 }
 
 .text-link,
@@ -260,23 +268,45 @@ button:focus-visible {
   }
 }
 
+/* Smal computerscherm: logo, naam en menu passen zo op één regel */
+@media (max-width: 1100px) {
+  .site-header h2 {
+    font-size: 20px;
+  }
+  .site-nav {
+    gap: 0;
+  }
+  .nav-link,
+  .nav-link:hover {
+    padding: 0.6em 0.5em;
+  }
+}
+
 /* Telefoon en iPad: menu in een zijbalk.
    Een liggende iPad is even breed als een laptop, daarom telt daar
    aanraakbediening mee. Computers met een muis houden het gewone menu. */
 @media (max-width: 900px),
   (max-width: 1400px) and (hover: none) and (pointer: coarse) {
   .site-header {
-    min-height: 44px;
+    min-height: 52px;
   }
   .site-header h2 {
     flex: 1;
-    margin: 0 60px 0 0;
+    margin: 0 56px 0 0;
     font-size: clamp(17px, 5vw, 24px);
     line-height: 1.2;
   }
+  .home-link,
+  .home-link:hover {
+    gap: 8px;
+    padding: 0;
+  }
+  .header-logo {
+    height: clamp(32px, 10vw, 44px);
+  }
   .lang-button {
     position: absolute;
-    top: 20px;
+    top: 24px;
     right: 72px;
     height: 44px;
     margin: 0;

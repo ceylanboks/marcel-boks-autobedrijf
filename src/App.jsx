@@ -310,7 +310,12 @@ export default function App({ initialPage }) {
       <div className="page-overlay" style={overlayStyle}>
         {/* HEADER */}
         <header className="site-header">
-          <h2><a {...linkTo("home")} className="home-link">Marcel Boks Autobedrijf</a></h2>
+          <h2>
+            <a {...linkTo("home")} className="home-link">
+              <img src="/logo.svg" alt="" width="76" height="40" className="header-logo" />
+              <span>Marcel Boks Autobedrijf</span>
+            </a>
+          </h2>
 <button
   ref={menuButtonRef}
   type="button"
