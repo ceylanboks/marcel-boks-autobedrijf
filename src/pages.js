@@ -6,13 +6,19 @@ export const PAGES = {
     path: "/",
     title: { nl: "APK en onderhoud in Schoonebeek", en: "Car service in Schoonebeek" },
     description:
-      "Autobedrijf in Schoonebeek voor APK, onderhoud, reparaties, diagnose, banden en airco service. Plan online een afspraak of bel 06-25472971.",
+      "Autobedrijf in Schoonebeek voor APK, onderhoud, reparaties, diagnose, velgen, banden, airco service en walnut blasting. Plan een afspraak of bel 06-25472971.",
   },
   services: {
     path: "/werkzaamheden",
     title: { nl: "Werkzaamheden", en: "Services" },
     description:
-      "APK, onderhoud, motor- en transmissiereparaties, diagnose, remmen, banden en airco service bij Marcel Boks Autobedrijf in Schoonebeek.",
+      "APK, onderhoud, motor- en transmissiereparaties, diagnose, velgen, banden, airco service en walnut blasting bij Marcel Boks Autobedrijf in Schoonebeek.",
+  },
+  walnut: {
+    path: "/walnut-blasting",
+    title: { nl: "Walnut blasting in Schoonebeek", en: "Walnut blasting in Schoonebeek" },
+    description:
+      "Walnut blasting bij Marcel Boks Autobedrijf in Schoonebeek: koolaanslag uit de inlaat van uw motor verwijderen. Lees hoe het werkt en vraag een afspraak aan.",
   },
   about: {
     path: "/over-ons",

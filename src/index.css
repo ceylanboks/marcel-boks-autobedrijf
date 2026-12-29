@@ -54,13 +54,57 @@ button:focus-visible {
 
 /* Lay-out */
 .page-background {
+  position: relative;
+  isolation: isolate;
+}
+
+/* Vast achter de pagina, zodat de foto niet verspringt bij scrollen of wisselen van pagina.
+   lvh houdt de foto op een telefoon even groot als de adresbalk in- of uitschuift. */
+.backdrop {
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: -1;
+  height: 100vh;
+  height: 100lvh;
+  background-color: #242424;
+}
+
+/* Overvloeien bij het wisselen van pagina */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.35s;
+  animation-timing-function: ease-in-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
+}
+
+.backdrop-photo {
+  position: absolute;
+  inset: 0;
   background-image: var(--photo-landscape);
   background-position: center;
   background-size: cover;
 }
 
+.backdrop-photo.is-appearing {
+  animation: photo-appear 1.8s ease-in-out;
+}
+
+@keyframes photo-appear {
+  from {
+    opacity: 0;
+  }
+}
+
 @media (orientation: portrait) {
-  .page-background {
+  .backdrop-photo {
     background-image: var(--photo-portrait);
   }
 }
@@ -177,9 +221,13 @@ button:focus-visible {
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 30px;
-  margin-top: 60px;
   padding: 40px 20px;
   background-color: rgba(0, 0, 0, 0.85);
+}
+
+.footer-about {
+  flex: 1 1 200px;
+  max-width: 340px;
 }
 
 .contact-buttons {
@@ -299,6 +347,10 @@ button:focus-visible {
     flex-direction: column;
     gap: 16px;
   }
+  .footer-about {
+    flex: none;
+    max-width: none;
+  }
 }
 
 @media (prefers-color-scheme: light) {
@@ -312,4 +364,79 @@ button:focus-visible {
   button {
     background-color: #f9f9f9;
   }
+}
+
+/* Werkzaamheden: losse vakjes die de rij altijd opvullen */
+.services {
+  max-width: 1000px;
+  margin: 0 auto;
+}
+
+.service-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.service-list li {
+  box-sizing: border-box;
+  flex: 1 1 220px;
+  padding: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 12px;
+  background-color: rgba(0, 0, 0, 0.6);
+}
+
+.service-list h2 {
+  margin: 0 0 6px;
+  font-size: 1.1em;
+  line-height: 1.3;
+}
+
+.service-list p {
+  margin: 0;
+  font-size: 0.95em;
+  opacity: 0.85;
+}
+
+.service-list .text-link {
+  display: inline-block;
+  margin-top: 8px;
+}
+
+.wide-box,
+.wide-box:hover {
+  display: block;
+  margin-top: 14px;
+  padding: 16px 18px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 12px;
+  color: white;
+  font-weight: bold;
+  text-align: center;
+  background-color: rgba(0, 0, 0, 0.6);
+}
+
+.wide-box:hover {
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+.button-link,
+.button-link:hover {
+  display: block;
+  width: fit-content;
+  margin: 24px auto 0;
+  padding: 12px 30px;
+  border-radius: 8px;
+  color: black;
+  background-color: white;
+}
+
+.section-title {
+  margin: 1.4em 0 0.4em;
+  font-size: 1.17em;
+  line-height: 1.3;
 }
