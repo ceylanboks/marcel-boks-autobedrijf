@@ -1,7 +1,9 @@
 import { useState, useEffect, useRef } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { flushSync } from "react-dom";
+import { motion, AnimatePresence, MotionConfig } from "framer-motion";
 import { Menu, X } from "lucide-react";
 import Privacy from "./Privacy.jsx";
+import WalnutBlasting from "./WalnutBlasting.jsx";
 import { PAGES, pageFromPath } from "./pages.js";
 
 const SLIDES = [
@@ -21,6 +23,92 @@ const SLIDES = [
     text: { nl: "Persoonlijke service zonder gedoe", en: "Personal service without hassle" },
   },
 ];
+
+const SERVICES = [
+  {
+    title: { nl: "Reparatie & onderhoud", en: "Repairs & maintenance" },
+    onHome: true,
+    text: { nl: "Van een kleine beurt tot een grotere reparatie.", en: "From a minor service to a larger repair." },
+  },
+  {
+    title: { nl: "Motor- en transmissiereparaties", en: "Engine & transmission repairs" },
+    text: { nl: "Voor problemen met de motor, koppeling of versnellingsbak.", en: "For problems with the engine, clutch or gearbox." },
+  },
+  {
+    title: { nl: "Diagnose & storingen", en: "Diagnostics & faults" },
+    text: { nl: "Uitzoeken waarom er een lampje brandt of de auto niet goed loopt.", en: "Finding out why a warning light is on or the car runs poorly." },
+  },
+  {
+    title: { nl: "Velgen & banden", en: "Rims & tires" },
+    text: { nl: "Voor nieuwe banden, een bandenwissel of andere velgen.", en: "For new tires, a tire change or different rims." },
+  },
+  {
+    title: { nl: "Airco service", en: "Air conditioning service" },
+    text: { nl: "Controleren en bijvullen, zodat de airco weer goed koelt.", en: "Checking and refilling, so the air conditioning cools properly again." },
+  },
+  {
+    title: { nl: "Walnut blasting", en: "Walnut blasting" },
+    page: "walnut",
+    onHome: true,
+    text: { nl: "Koolaanslag in de inlaat verwijderen met fijne walnootschalen.", en: "Removing carbon build-up from the intake with finely ground walnut shells." },
+  },
+  {
+    title: { nl: "APK", en: "APK" },
+    onHome: true,
+    text: { nl: "De verplichte periodieke keuring van uw auto.", en: "The mandatory periodic inspection of your car." },
+  },
+];
+
+const photoUrl = (photo, shape) => `/fotos/${photo}-${shape}.webp`;
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Haalt de foto alvast op, zodat hij er helemaal is voordat de overgang begint
+function loadPhoto({ photo }) {
+  const portrait = window.matchMedia("(orientation: portrait)").matches;
+  const image = new Image();
+  image.src = photoUrl(photo, portrait ? "staand" : "breed");
+  return image.decode();
+}
+
+// Laat de oude pagina in de nieuwe overvloeien. Oudere browsers wisselen direct.
+function changeSmoothly(change) {
+  if (!document.startViewTransition) {
+    change();
+    return;
+  }
+  const transition = document.startViewTransition(change);
+  // Een snelle tweede klik breekt de overgang af; de pagina wisselt dan wel gewoon
+  transition.ready.catch(() => {});
+}
+
+function ServiceList({ services, lang, linkTo }) {
+  return (
+    <ul className="service-list">
+      {services.map((service) => (
+        <li key={service.title.en}>
+          <h2>{service.title[lang]}</h2>
+          <p>{service.text[lang]}</p>
+          {service.page && (
+            <a className="text-link" {...linkTo(service.page)}>
+              {lang === "nl" ? "Lees hoe het werkt" : "Read how it works"}
+            </a>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const GOOGLE_PROFILE = "https://www.google.com/maps?cid=2800888615600288265";
+
+function ReviewsLink({ lang }) {
+  return (
+    <a className="text-link" href={GOOGLE_PROFILE} target="_blank" rel="noopener noreferrer">
+      {lang === "nl" ? "Bekijk onze reviews op Google" : "See our reviews on Google"}
+    </a>
+  );
+}
 
 const ADDRESS = "Nieuw%20Amsterdamseweg%2074b%207761%20PC%20Schoonebeek";
 
@@ -86,7 +174,7 @@ function OpeningHours({ lang }) {
 
 export default function App({ initialPage }) {
   const [page, setPage] = useState(initialPage);
-  const [slide, setSlide] = useState(0);
+  const [{ slide, previousSlide }, setSlides] = useState({ slide: 0, previousSlide: null });
   // "idle" | "sending" | "sent" | "error"
   const [formStatus, setFormStatus] = useState("idle");
   const [lang, setLang] = useState("nl");
@@ -98,11 +186,22 @@ export default function App({ initialPage }) {
   // Foto en tekst wisselen alleen op de homepage, zodat lezen op de andere pagina's rustig is
   useEffect(() => {
     if (page !== "home") return;
-    const timer = setInterval(() => {
-      setSlide((s) => (s + 1) % SLIDES.length);
-    }, 5000);
-    return () => clearInterval(timer);
-  }, [page]);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let stopped = false;
+    const showNext = async () => {
+      const next = (slide + 1) % SLIDES.length;
+      await wait(2500);
+      if (stopped) return;
+      await loadPhoto(SLIDES[next]);
+      await wait(4500);
+      if (!stopped) setSlides({ slide: next, previousSlide: slide });
+    };
+    // Lukt het laden niet, dan blijft de huidige foto gewoon staan
+    showNext().catch(() => {});
+    return () => {
+      stopped = true;
+    };
+  }, [page, slide]);
 
   // Zijbalk: focus op de sluitknop bij openen, sluiten met Escape
   useEffect(() => {
@@ -120,10 +219,17 @@ export default function App({ initialPage }) {
   }, [menuOpen]);
 
   useEffect(() => {
-    const onPopState = () => {
-      setPage(pageFromPath(window.location.pathname));
-      setMenuOpen(false);
-      window.scrollTo(0, 0);
+    const onPopState = (e) => {
+      const showPage = () => {
+        flushSync(() => {
+          setPage(pageFromPath(window.location.pathname));
+          setMenuOpen(false);
+        });
+        window.scrollTo(0, 0);
+      };
+      // Bij terugvegen laat de telefoon zelf al een overgang zien
+      if (e.hasUAVisualTransition) showPage();
+      else changeSmoothly(showPage);
     };
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
@@ -135,10 +241,19 @@ export default function App({ initialPage }) {
   }, [page, lang]);
 
   const goTo = (nextPage) => {
-    if (nextPage !== page) window.history.pushState(null, "", PAGES[nextPage].path);
-    setPage(nextPage);
-    setMenuOpen(false);
-    window.scrollTo(0, 0);
+    if (nextPage === page) {
+      setMenuOpen(false);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    window.history.pushState(null, "", PAGES[nextPage].path);
+    changeSmoothly(() => {
+      flushSync(() => {
+        setPage(nextPage);
+        setMenuOpen(false);
+      });
+      window.scrollTo(0, 0);
+    });
   };
 
   // Echte links, zodat Google de pagina's vindt en openen in een nieuw tabblad werkt
@@ -154,8 +269,6 @@ export default function App({ initialPage }) {
   const containerStyle = {
     minHeight: "100vh",
     color: "white",
-    "--photo-landscape": `url("/fotos/${SLIDES[slide].photo}-breed.webp")`,
-    "--photo-portrait": `url("/fotos/${SLIDES[slide].photo}-staand.webp")`,
   };
 
   const overlayStyle = {
@@ -173,7 +286,27 @@ export default function App({ initialPage }) {
   };
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="page-background" style={containerStyle}>
+      {/* De nieuwe foto verschijnt geleidelijk bovenop de vorige */}
+      <div className="backdrop" aria-hidden="true">
+        {[previousSlide, slide]
+          .filter((index) => index !== null)
+          .map((index) => (
+            <div
+              key={index}
+              className={
+                index === slide && previousSlide !== null
+                  ? "backdrop-photo is-appearing"
+                  : "backdrop-photo"
+              }
+              style={{
+                "--photo-landscape": `url("${photoUrl(SLIDES[index].photo, "breed")}")`,
+                "--photo-portrait": `url("${photoUrl(SLIDES[index].photo, "staand")}")`,
+              }}
+            />
+          ))}
+      </div>
       <div className="page-overlay" style={overlayStyle}>
         {/* HEADER */}
         <header className="site-header">
@@ -239,10 +372,10 @@ export default function App({ initialPage }) {
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={slide}
-                initial={{ opacity: 0, y: 30 }}
+                initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -30 }}
-                transition={{ duration: 0.6 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.7, ease: "easeInOut" }}
               >
 <h1 style={{ fontSize: "clamp(28px, 6vw, 48px)" }}>
   {SLIDES[slide].title[lang]}
@@ -250,6 +383,8 @@ export default function App({ initialPage }) {
 <p style={{ fontSize: "clamp(16px, 3.5vw, 20px)" }}>
   {SLIDES[slide].text[lang]}
 </p>
+              </motion.div>
+            </AnimatePresence>
                 <button
                   onClick={() => goTo("appointment")}
                   style={{
@@ -262,33 +397,41 @@ export default function App({ initialPage }) {
                   }}
                 >
   {lang === "nl" ? "Afspraak plannen" : "Schedule appointment"}                </button>
-              </motion.div>
-            </AnimatePresence>
           </div>
         )}
 
         {/* CONTENT */}
 <main className="site-main">
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div
-              key={page}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              transition={{ duration: 0.4 }}
-            >
-              {page === "services" && (
-                <div style={cardStyle}>
-<h1 className="page-title">{lang === "nl" ? "Onze werkzaamheden" : "Our services"}</h1>
-<ul>
-  <li>{lang === "nl" ? "Reparatie & onderhoud" : "Repairs & maintenance"}</li>
-  <li>{lang === "nl" ? "Motor- en transmissiereparaties" : "Engine & transmission repairs"}</li>
-  <li>{lang === "nl" ? "Diagnose & storingen" : "Diagnostics & faults"}</li>
-  <li>{lang === "nl" ? "Remmen & banden" : "Brakes & tires"}</li>
-  <li>{lang === "nl" ? "Airco service" : "Air conditioning service"}</li>
-    <li>{lang === "nl" ? "APK" : "APK"}</li>
+              {page === "home" && (
+                <div className="services">
+                  <ServiceList
+                    services={SERVICES.filter((service) => service.onHome)}
+                    lang={lang}
+                    linkTo={linkTo}
+                  />
+                  <a className="wide-box" {...linkTo("services")}>
+                    {lang === "nl" ? "Bekijk alle werkzaamheden" : "View all services"}
+                  </a>
+                  <p style={{ textAlign: "center" }}>
+                    <ReviewsLink lang={lang} />
+                  </p>
+                </div>
+              )}
 
-</ul>
+              {page === "services" && (
+                <div className="services">
+<h1 className="page-title">{lang === "nl" ? "Onze werkzaamheden" : "Our services"}</h1>
+<p>{lang === "nl" ? "Voor auto's van alle merken." : "For cars of all makes."}</p>
+<ServiceList services={SERVICES} lang={lang} linkTo={linkTo} />
+<a className="button-link" {...linkTo("appointment")}>
+  {lang === "nl" ? "Afspraak plannen" : "Schedule appointment"}
+</a>
+                </div>
+              )}
+
+              {page === "walnut" && (
+                <div style={cardStyle}>
+                  <WalnutBlasting lang={lang} linkTo={linkTo} />
                 </div>
               )}
 
@@ -298,9 +441,10 @@ export default function App({ initialPage }) {
 
     <p style={{ marginBottom: "20px" }}>
       {lang === "nl"
-        ? "Marcel Boks Autobedrijf is een modern autobedrijf waar kwaliteit, vertrouwen en persoonlijke service centraal staan. Wij helpen u graag met onderhoud, reparaties en diagnose van uw auto."
-        : "Marcel Boks Car Service is a modern garage where quality, trust and personal service come first. We are happy to help you with maintenance, repairs and diagnostics."}
+        ? "Marcel Boks Autobedrijf is een modern autobedrijf waar kwaliteit, vertrouwen en persoonlijke service centraal staan. Wij helpen u graag met onderhoud, reparaties en diagnose van uw auto. Dat doen wij sinds 2009, voor alle merken. U kunt bij ons pinnen."
+        : "Marcel Boks Car Service is a modern garage where quality, trust and personal service come first. We are happy to help you with maintenance, repairs and diagnostics. We have been doing this since 2009, for all makes. You can pay by card."}
     </p>
+    <p><ReviewsLink lang={lang} /></p>
 
     <hr style={{ borderColor: "rgba(255,255,255,0.2)", margin: "20px 0" }} />
 
@@ -458,8 +602,6 @@ export default function App({ initialPage }) {
 </form>                
 </div>
               )}
-            </motion.div>
-          </AnimatePresence>
         </main>
 
         <footer style={{ textAlign: "center", marginTop: "40px", fontSize: "14px", opacity: 0.7 }}>
@@ -468,12 +610,12 @@ export default function App({ initialPage }) {
       </div>
       <footer className="site-footer">
   {/* LINKS – LOGO / NAAM */}
-  <div style={{ minWidth: "200px" }}>
+  <div className="footer-about">
     <h3 style={{ marginBottom: "10px" }}>Marcel Boks Autobedrijf</h3>
-    <p style={{ fontSize: "14px", opacity: 0.8 }}>
+    <p style={{ fontSize: "14px", lineHeight: "1.6", opacity: 0.8 }}>
       {lang === "nl"
-        ? "Betrouwbaar, persoonlijk en vakkundig."
-        : "Reliable, personal and professional."}
+        ? "Marcel Boks Autobedrijf in Schoonebeek helpt u met onderhoud, reparaties, diagnose van storingen en APK. Ook kunt u bij ons terecht voor velgen en banden, airco service en walnut blasting. Persoonlijke service, van maandag t/m vrijdag geopend en op zaterdag alleen op afspraak."
+        : "Marcel Boks Autobedrijf in Schoonebeek helps you with maintenance, repairs, fault diagnosis and APK inspections. You can also come to us for rims and tires, air conditioning service and walnut blasting. Personal service, open Monday to Friday and on Saturday by appointment only."}
     </p>
   </div>
 
@@ -545,6 +687,11 @@ export default function App({ initialPage }) {
         marcelboksautobedrijf@gmail.com
       </a>
     </p>
+
+    <p style={{ fontSize: "14px", marginTop: "10px" }}>
+      {lang === "nl" ? "Pinnen mogelijk" : "Card payment accepted"}<br />
+      {lang === "nl" ? "KvK" : "Chamber of Commerce (KvK)"}: 01144612
+    </p>
   </div>
   <div className="contact-buttons">
   {/* BEL KNOP */}
@@ -586,5 +733,6 @@ export default function App({ initialPage }) {
 
 </footer>
     </div>
+    </MotionConfig>
   );
 }
