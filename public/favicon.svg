@@ -1,7 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="12" fill="#161616"/>
-  <path d="M14 34l5-13a5 5 0 0 1 5-3h16a5 5 0 0 1 5 3l5 13v12a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-3H22v3a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2z" fill="#fff"/>
-  <path d="M20 31l3-8h18l3 8z" fill="#161616"/>
-  <circle cx="21" cy="37" r="2.5" fill="#161616"/>
-  <circle cx="43" cy="37" r="2.5" fill="#161616"/>
+  <defs>
+    <radialGradient id="gloed">
+      <stop offset="0.35" stop-color="#0aa5e8"/>
+      <stop offset="1" stop-color="#0aa5e8" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="vlak"><rect width="64" height="64" rx="12"/></clipPath>
+    <g id="helft" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
+      <ellipse cx="10" cy="37" rx="15" ry="14" fill="url(#gloed)" stroke="none"/>
+      <path d="M13.3 14 9 22.5 8.6 18.4Q4.4 18.4 3.9 20.6L3.6 23.8 9.2 24.6 3.4 32M9.9 25.6Q7 28.6 6 32" stroke="#8fd6f5" stroke-width="1"/>
+      <path d="M12.7 34.4Q20 31 32 31M12.7 47Q20 49.4 32 49.4" stroke-width="1.5"/>
+      <path d="M3.4 36.4Q4 32.4 7.4 32.6L13.8 34.4Q15.8 37 16.2 41.6L8 41Q3.6 40 3.4 36.4Z" fill="#fff" stroke="none"/>
+      <path d="M20.4 35.8H28.6Q31 35.8 31 38V43Q31 45.4 28.6 45.4H24Q18.6 44.6 18.4 38Q18.4 35.8 20.4 35.8Z" stroke-width="1.4"/>
+      <path d="M21.6 36V44.2M24.7 36V45M27.8 36V45" stroke-width="1.3" stroke-linecap="butt"/>
+    </g>
+  </defs>
+  <g clip-path="url(#vlak)">
+    <rect width="64" height="64" fill="#0d1419"/>
+    <use href="#helft"/>
+    <use href="#helft" transform="matrix(-1 0 0 1 64 0)"/>
+    <path d="M32 32.2 34 33.6 32 35 30 33.6Z" fill="#fff"/>
+  </g>
 </svg>
