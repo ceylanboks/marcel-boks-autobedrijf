@@ -16,7 +16,7 @@ function CompanyDetails({ phoneLabel, emailLabel, kvkLabel }) {
 function PrivacyNl() {
   return (
     <>
-      <h2>Privacyverklaring</h2>
+      <h1 className="page-title">Privacyverklaring</h1>
       <p>Laatst bijgewerkt: 29 december 2026</p>
       <p>
         Marcel Boks Autobedrijf gaat zorgvuldig met uw persoonsgegevens om. Hieronder leest u
@@ -57,10 +57,9 @@ function PrivacyNl() {
           Bij Netlify staat onze website. Netlify verwerkt technische gegevens, zoals uw IP-adres.
         </li>
         <li>
-          Google Maps toont de kaart op de pagina’s Over ons en Contact. Als u die pagina’s opent,
-          krijgt Google uw IP-adres en kan Google cookies plaatsen.
+          Google Maps toont de kaart op de pagina’s Over ons en Contact, maar alleen als u op
+          “Kaart tonen” klikt. Dan krijgt Google uw IP-adres en kan Google cookies plaatsen.
         </li>
-        <li>Unsplash levert de achtergrondfoto’s en krijgt daarbij uw IP-adres.</li>
         <li>WhatsApp gebruiken wij alleen als u zelf op de WhatsApp-knop drukt.</li>
       </ul>
       <p>
@@ -106,7 +105,7 @@ function PrivacyNl() {
 function PrivacyEn() {
   return (
     <>
-      <h2>Privacy statement</h2>
+      <h1 className="page-title">Privacy statement</h1>
       <p>Last updated: 29 December 2026</p>
       <p>
         Marcel Boks Autobedrijf handles your personal data with care. Below you can read which data
@@ -148,10 +147,9 @@ function PrivacyEn() {
           Netlify hosts our website. Netlify processes technical data, such as your IP address.
         </li>
         <li>
-          Google Maps shows the map on the About us and Contact pages. When you open those pages,
-          Google receives your IP address and may place cookies.
+          Google Maps shows the map on the About us and Contact pages, but only if you click “Show
+          map”. Google then receives your IP address and may place cookies.
         </li>
-        <li>Unsplash supplies the background photos and receives your IP address.</li>
         <li>We only use WhatsApp if you press the WhatsApp button yourself.</li>
       </ul>
       <p>

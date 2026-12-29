@@ -2,27 +2,90 @@ import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Menu, X } from "lucide-react";
 import Privacy from "./Privacy.jsx";
+import { PAGES, pageFromPath } from "./pages.js";
 
-// Webadres per pagina, bijvoorbeeld #/contact. Zo werken de terugknop en directe links.
-const PAGES = {
-  home: { slug: "", title: { nl: "APK en onderhoud in Schoonebeek", en: "Car service in Schoonebeek" } },
-  services: { slug: "werkzaamheden", title: { nl: "Werkzaamheden", en: "Services" } },
-  about: { slug: "over-ons", title: { nl: "Over ons", en: "About us" } },
-  contact: { slug: "contact", title: { nl: "Contact", en: "Contact" } },
-  appointment: { slug: "afspraak", title: { nl: "Afspraak plannen", en: "Schedule an appointment" } },
-  privacy: { slug: "privacy", title: { nl: "Privacyverklaring", en: "Privacy statement" } },
-};
+const SLIDES = [
+  {
+    photo: "achtergrond-1",
+    title: { nl: "APK & Onderhoud", en: "APK & Maintenance" },
+    text: { nl: "Betrouwbare service voor elke auto", en: "Reliable service for every car" },
+  },
+  {
+    photo: "achtergrond-2",
+    title: { nl: "Reparaties & Diagnose", en: "Repairs & Diagnostics" },
+    text: { nl: "Snel, eerlijk en vakkundig", en: "Fast, honest and professional" },
+  },
+  {
+    photo: "achtergrond-3",
+    title: { nl: "Plan direct een afspraak", en: "Schedule an appointment" },
+    text: { nl: "Persoonlijke service zonder gedoe", en: "Personal service without hassle" },
+  },
+];
 
-function pageFromHash() {
-  const slug = window.location.hash.replace(/^#\/?/, "");
-  return Object.keys(PAGES).find((key) => PAGES[key].slug === slug) ?? "home";
+const ADDRESS = "Nieuw%20Amsterdamseweg%2074b%207761%20PC%20Schoonebeek";
+
+// De kaart laadt pas na een klik, zodat Google niet ongevraagd gegevens van bezoekers krijgt
+function LocationMap({ lang }) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <>
+      {visible ? (
+        <iframe
+          title="Google Maps"
+          src={`https://www.google.com/maps?q=${ADDRESS}&output=embed`}
+          className="map"
+        />
+      ) : (
+        <div className="map map-placeholder">
+          <button type="button" onClick={() => setVisible(true)}>
+            {lang === "nl" ? "Kaart tonen" : "Show map"}
+          </button>
+          <p>
+            {lang === "nl"
+              ? "De kaart komt van Google Maps. Google krijgt dan uw IP-adres."
+              : "The map comes from Google Maps. Google will then receive your IP address."}
+          </p>
+        </div>
+      )}
+      <a
+        href={`https://www.google.com/maps/dir/?api=1&destination=${ADDRESS}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="text-link route-link"
+      >
+        {lang === "nl" ? "Route plannen" : "Get directions"}
+      </a>
+    </>
+  );
 }
 
-// Unsplash levert de foto op maat, in plaats van het zware origineel
-const photoUrl = (url, size) => `url("${url}?auto=format&fit=crop&q=70&${size}")`;
+function OpeningHours({ lang }) {
+  return (
+    <>
+      <h3 style={{ marginBottom: "10px" }}>
+        🕒 {lang === "nl" ? "Openingstijden" : "Opening hours"}
+      </h3>
+      <p>
+        {lang === "nl" ? (
+          <>
+            Maandag t/m vrijdag: 08:00 – 17:00<br />
+            Zaterdag: alleen op afspraak<br />
+            Zondag: gesloten
+          </>
+        ) : (
+          <>
+            Monday to Friday: 08:00 – 17:00<br />
+            Saturday: by appointment only<br />
+            Sunday: closed
+          </>
+        )}
+      </p>
+    </>
+  );
+}
 
-export default function App() {
-  const [page, setPage] = useState(pageFromHash);
+export default function App({ initialPage }) {
+  const [page, setPage] = useState(initialPage);
   const [slide, setSlide] = useState(0);
   // "idle" | "sending" | "sent" | "error"
   const [formStatus, setFormStatus] = useState("idle");
@@ -32,49 +95,14 @@ export default function App() {
   const closeButtonRef = useRef(null);
 
 
-  const slides = [
-  {
-    image: "https://images.unsplash.com/photo-1503376780353-7e6692767b70",
-    title: {
-      nl: "APK & Onderhoud",
-      en: "APK & Maintenance",
-    },
-    text: {
-      nl: "Betrouwbare service voor elke auto",
-      en: "Reliable service for every car",
-    },
-  },
-  {
-    image: "https://images.unsplash.com/photo-1606577924006-27d39b132ae2",
-    title: {
-      nl: "Reparaties & Diagnose",
-      en: "Repairs & Diagnostics",
-    },
-    text: {
-      nl: "Snel, eerlijk en vakkundig",
-      en: "Fast, honest and professional",
-    },
-  },
-  {
-    image: "https://images.unsplash.com/photo-1487754180451-c456f719a1fc",
-    title: {
-      nl: "Plan direct een afspraak",
-      en: "Schedule an appointment",
-    },
-    text: {
-      nl: "Persoonlijke service zonder gedoe",
-      en: "Personal service without hassle",
-    },
-  },
-];
-
-
+  // Foto en tekst wisselen alleen op de homepage, zodat lezen op de andere pagina's rustig is
   useEffect(() => {
+    if (page !== "home") return;
     const timer = setInterval(() => {
-      setSlide((s) => (s + 1) % slides.length);
+      setSlide((s) => (s + 1) % SLIDES.length);
     }, 5000);
     return () => clearInterval(timer);
-  }, []);
+  }, [page]);
 
   // Zijbalk: focus op de sluitknop bij openen, sluiten met Escape
   useEffect(() => {
@@ -92,13 +120,13 @@ export default function App() {
   }, [menuOpen]);
 
   useEffect(() => {
-    const onHashChange = () => {
-      setPage(pageFromHash());
+    const onPopState = () => {
+      setPage(pageFromPath(window.location.pathname));
       setMenuOpen(false);
       window.scrollTo(0, 0);
     };
-    window.addEventListener("hashchange", onHashChange);
-    return () => window.removeEventListener("hashchange", onHashChange);
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
   }, []);
 
   useEffect(() => {
@@ -107,29 +135,33 @@ export default function App() {
   }, [page, lang]);
 
   const goTo = (nextPage) => {
-    window.location.hash = `/${PAGES[nextPage].slug}`;
+    if (nextPage !== page) window.history.pushState(null, "", PAGES[nextPage].path);
+    setPage(nextPage);
     setMenuOpen(false);
+    window.scrollTo(0, 0);
   };
+
+  // Echte links, zodat Google de pagina's vindt en openen in een nieuw tabblad werkt
+  const linkTo = (nextPage) => ({
+    href: PAGES[nextPage].path,
+    onClick: (e) => {
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      goTo(nextPage);
+    },
+  });
 
   const containerStyle = {
     minHeight: "100vh",
     color: "white",
-    "--photo-landscape": photoUrl(slides[slide].image, "w=1920"),
-    "--photo-portrait": photoUrl(slides[slide].image, "w=1000&h=1600"),
+    "--photo-landscape": `url("/fotos/${SLIDES[slide].photo}-breed.webp")`,
+    "--photo-portrait": `url("/fotos/${SLIDES[slide].photo}-staand.webp")`,
   };
 
   const overlayStyle = {
     minHeight: "100vh",
     backgroundColor: "rgba(0,0,0,0.7)",
     padding: "20px",
-  };
-
-  const navButton = {
-    background: "none",
-    border: "none",
-    color: "white",
-    cursor: "pointer",
-    fontSize: "16px",
   };
 
   const cardStyle = {
@@ -145,7 +177,7 @@ export default function App() {
       <div className="page-overlay" style={overlayStyle}>
         {/* HEADER */}
         <header className="site-header">
-          <h2><a href="#/" className="home-link">Marcel Boks Autobedrijf</a></h2>
+          <h2><a {...linkTo("home")} className="home-link">Marcel Boks Autobedrijf</a></h2>
 <button
   ref={menuButtonRef}
   type="button"
@@ -170,21 +202,21 @@ export default function App() {
 >
   <X size={26} aria-hidden="true" />
 </button>
-<button style={navButton} onClick={() => goTo("home")}>
+<a {...linkTo("home")} className="nav-link">
   {lang === "nl" ? "Home" : "Home"}
-</button>
-<button style={navButton} onClick={() => goTo("services")}>
+</a>
+<a {...linkTo("services")} className="nav-link">
   {lang === "nl" ? "Werkzaamheden" : "Services"}
-</button>
-<button style={navButton} onClick={() => goTo("about")}>
+</a>
+<a {...linkTo("about")} className="nav-link">
   {lang === "nl" ? "Over ons" : "About us"}
-</button>
-<button style={navButton} onClick={() => goTo("contact")}>
+</a>
+<a {...linkTo("contact")} className="nav-link">
   {lang === "nl" ? "Contact" : "Contact"}
-</button>
-<button style={navButton} onClick={() => goTo("appointment")}>
+</a>
+<a {...linkTo("appointment")} className="nav-link">
   {lang === "nl" ? "Afspraak plannen" : "Schedule appointment"}
-</button>
+</a>
           </nav>
         </header>
 <button
@@ -204,7 +236,7 @@ export default function App() {
         {/* HOME SLIDE */}
         {page === "home" && (
           <div style={{ textAlign: "center", marginTop: "clamp(32px, 12vh, 120px)" }}>
-            <AnimatePresence mode="wait">
+            <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={slide}
                 initial={{ opacity: 0, y: 30 }}
@@ -213,10 +245,10 @@ export default function App() {
                 transition={{ duration: 0.6 }}
               >
 <h1 style={{ fontSize: "clamp(28px, 6vw, 48px)" }}>
-  {slides[slide].title[lang]}
+  {SLIDES[slide].title[lang]}
 </h1>
 <p style={{ fontSize: "clamp(16px, 3.5vw, 20px)" }}>
-  {slides[slide].text[lang]}
+  {SLIDES[slide].text[lang]}
 </p>
                 <button
                   onClick={() => goTo("appointment")}
@@ -237,7 +269,7 @@ export default function App() {
 
         {/* CONTENT */}
 <main className="site-main">
-          <AnimatePresence mode="wait">
+          <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={page}
               initial={{ opacity: 0, y: 20 }}
@@ -247,7 +279,7 @@ export default function App() {
             >
               {page === "services" && (
                 <div style={cardStyle}>
-<h2>{lang === "nl" ? "Onze werkzaamheden" : "Our services"}</h2>
+<h1 className="page-title">{lang === "nl" ? "Onze werkzaamheden" : "Our services"}</h1>
 <ul>
   <li>{lang === "nl" ? "Reparatie & onderhoud" : "Repairs & maintenance"}</li>
   <li>{lang === "nl" ? "Motor- en transmissiereparaties" : "Engine & transmission repairs"}</li>
@@ -262,7 +294,7 @@ export default function App() {
 
               {page === "about" && (
   <div style={cardStyle}>
-    <h2>{lang === "nl" ? "Over ons" : "About us"}</h2>
+    <h1 className="page-title">{lang === "nl" ? "Over ons" : "About us"}</h1>
 
     <p style={{ marginBottom: "20px" }}>
       {lang === "nl"
@@ -279,79 +311,45 @@ export default function App() {
       Nieuw Amsterdamseweg 74b<br />
       7761 PC Schoonebeek
     </p>
-<iframe
-  title="Google Maps"
-  src="https://www.google.com/maps?q=Nieuw%20Amsterdamseweg%2074b%207761%20PC%20Schoonebeek&output=embed"
-  width="100%"
-  height="250"
-  style={{ border: 0, borderRadius: "10px", marginTop: "15px" }}
-  loading="lazy"
-/>
-<a
-  href="https://www.google.com/maps/dir/?api=1&destination=Nieuw%20Amsterdamseweg%2074b%207761%20PC%20Schoonebeek"
-  target="_blank"
-  rel="noopener noreferrer"
-  style={{
-    display: "inline-block",
-    marginTop: "10px",
-    color: "white",
-    textDecoration: "underline",
-  }}
->
-  {lang === "nl" ? "Route plannen" : "Get directions"}
-</a>
+    <LocationMap lang={lang} />
 
     <hr style={{ borderColor: "rgba(255,255,255,0.2)", margin: "20px 0" }} />
 
-    <h3 style={{ marginBottom: "10px" }}>
-      🕒 {lang === "nl" ? "Openingstijden" : "Opening hours"}
-    </h3>
-
-    <p>
-      {lang === "nl" ? (
-        <>
-          Maandag t/m vrijdag: 08:00 – 17:00<br />
-          Zaterdag: alleen op afspraak<br />
-          Zondag: gesloten
-        </>
-      ) : (
-        <>
-          Monday to Friday: 08:00 – 17:00<br />
-          Saturday: by appointment only<br />
-          Sunday: closed
-        </>
-      )}
-    </p>
+    <OpeningHours lang={lang} />
   </div>
 )}
               {page === "contact" && (
                 <div style={cardStyle}>
-<h2>{lang === "nl" ? "Contact" : "Contact"}</h2>
-<p>{lang === "nl" ? "Telefoon" : "Phone"}: 06-25472971</p>
-<p>Email: marcelboksautobedrijf@gmail.com</p>
-<iframe
-  title="Google Maps"
-  src="https://www.google.com/maps?q=Nieuw%20Amsterdamseweg%2074b%207761%20PC%20Schoonebeek&output=embed"
-  width="100%"
-  height="250"
-  style={{ border: 0, borderRadius: "10px", marginTop: "15px" }}
-  loading="lazy"
-/>
-
-<a
-  href="https://www.google.com/maps/dir/?api=1&destination=Nieuw%20Amsterdamseweg%2074b%207761%20PC%20Schoonebeek"
-  target="_blank"
-  rel="noopener noreferrer"
-  style={{
-    display: "inline-block",
-    marginTop: "10px",
-    color: "white",
-    textDecoration: "underline",
-  }}
->
-  {lang === "nl" ? "Route plannen" : "Get directions"}
-</a>
-
+<h1 className="page-title">{lang === "nl" ? "Contact" : "Contact"}</h1>
+<p>
+  {lang === "nl" ? "Telefoon" : "Phone"}:{" "}
+  <a className="text-link" href="tel:+31625472971">06-25472971</a>
+</p>
+<p>
+  {lang === "nl" ? "E-mail" : "Email"}:{" "}
+  <a className="text-link" href="mailto:marcelboksautobedrijf@gmail.com">
+    marcelboksautobedrijf@gmail.com
+  </a>
+</p>
+<OpeningHours lang={lang} />
+<h3 style={{ marginBottom: "10px" }}>📍 {lang === "nl" ? "Locatie" : "Location"}</h3>
+<p>
+  Nieuw Amsterdamseweg 74b<br />
+  7761 PC Schoonebeek
+</p>
+<LocationMap lang={lang} />
+                </div>
+              )}
+              {page === "notFound" && (
+                <div style={cardStyle}>
+                  <h1 className="page-title">
+                    {lang === "nl" ? "Pagina niet gevonden" : "Page not found"}
+                  </h1>
+                  <p>
+                    <a className="text-link" {...linkTo("home")}>
+                      {lang === "nl" ? "Naar de homepage" : "Go to the homepage"}
+                    </a>
+                  </p>
                 </div>
               )}
               {page === "privacy" && (
@@ -361,10 +359,11 @@ export default function App() {
               )}
               {page === "appointment" && (
                 <div style={cardStyle}>
-<h2>{lang === "nl" ? "Afspraak plannen" : "Schedule an appointment"}</h2>
+<h1 className="page-title">{lang === "nl" ? "Afspraak plannen" : "Schedule an appointment"}</h1>
 <form
   onSubmit={async (e) => {
     e.preventDefault();
+    const form = e.currentTarget;
     setFormStatus("sending");
 
     try {
@@ -375,14 +374,16 @@ export default function App() {
           Accept: "application/json",
         },
         body: JSON.stringify({
-          naam: e.target.naam.value,
-          telefoon: e.target.telefoon.value,
-          email: e.target.email.value,
-          kenteken: e.target.kenteken.value,
-          bericht: e.target.bericht.value,
+          naam: form.naam.value,
+          telefoon: form.telefoon.value,
+          email: form.email.value,
+          kenteken: form.kenteken.value,
+          bericht: form.bericht.value,
+          _gotcha: form._gotcha.value,
         }),
       });
       setFormStatus(response.ok ? "sent" : "error");
+      if (response.ok) form.reset();
     } catch {
       setFormStatus("error");
     }
@@ -419,24 +420,38 @@ export default function App() {
     )}
   </p>
 )}
-<input name="naam" placeholder={lang === "nl" ? "Naam" : "Name"} required />
-<input name="telefoon" placeholder={lang === "nl" ? "Telefoon" : "Phone"} required />
-<input name="email" type="email" placeholder="Email" required />
-<input name="kenteken" placeholder={lang === "nl" ? "Kenteken" : "License plate"} />
-<textarea
-  name="bericht"
-  placeholder={
-    lang === "nl"
-      ? "Omschrijving werkzaamheden"
-      : "Description of the requested work"
-  }
-/>
+<label>
+  {lang === "nl" ? "Naam" : "Name"}
+  <input name="naam" autoComplete="name" required />
+</label>
+<label>
+  {lang === "nl" ? "Telefoon" : "Phone"}
+  <input name="telefoon" type="tel" autoComplete="tel" required />
+</label>
+<label>
+  {lang === "nl" ? "E-mail" : "Email"}
+  <input name="email" type="email" autoComplete="email" required />
+</label>
+<label>
+  {lang === "nl" ? "Kenteken (niet verplicht)" : "License plate (optional)"}
+  <input name="kenteken" autoComplete="off" />
+</label>
+<label>
+  {lang === "nl"
+    ? "Omschrijving werkzaamheden (niet verplicht)"
+    : "Description of the requested work (optional)"}
+  <textarea name="bericht" rows={4} />
+</label>
+{/* Onzichtbaar voor bezoekers. Vult een spamrobot dit in, dan negeert Formspree de aanvraag. */}
+<div hidden>
+  <input name="_gotcha" tabIndex={-1} autoComplete="off" aria-hidden="true" />
+</div>
 <button type="submit" disabled={formStatus === "sending"}>
   {lang === "nl" ? "Versturen" : "Send"}
 </button>
 <p style={{ margin: 0, fontSize: "14px" }}>
   {lang === "nl" ? "Hoe wij met uw gegevens omgaan, leest u in onze " : "Read how we handle your data in our "}
-  <a className="text-link" href="#/privacy">
+  <a className="text-link" {...linkTo("privacy")}>
     {lang === "nl" ? "privacyverklaring" : "privacy statement"}
   </a>.
 </p>
@@ -469,34 +484,34 @@ export default function App() {
     </h4>
     <ul style={{ listStyle: "none", padding: 0, lineHeight: "1.8" }}>
       <li>
-        <button style={navButton} onClick={() => goTo("home")}>
+        <a {...linkTo("home")} className="nav-link">
           Home
-        </button>
+        </a>
       </li>
       <li>
-        <button style={navButton} onClick={() => goTo("services")}>
+        <a {...linkTo("services")} className="nav-link">
           {lang === "nl" ? "Werkzaamheden" : "Services"}
-        </button>
+        </a>
       </li>
       <li>
-        <button style={navButton} onClick={() => goTo("about")}>
+        <a {...linkTo("about")} className="nav-link">
           {lang === "nl" ? "Over ons" : "About us"}
-        </button>
+        </a>
       </li>
       <li>
-        <button style={navButton} onClick={() => goTo("contact")}>
+        <a {...linkTo("contact")} className="nav-link">
           Contact
-        </button>
+        </a>
       </li>
       <li>
-        <button style={navButton} onClick={() => goTo("appointment")}>
+        <a {...linkTo("appointment")} className="nav-link">
           {lang === "nl" ? "Afspraak plannen" : "Schedule appointment"}
-        </button>
+        </a>
       </li>
       <li>
-        <button style={navButton} onClick={() => goTo("privacy")}>
+        <a {...linkTo("privacy")} className="nav-link">
           {lang === "nl" ? "Privacyverklaring" : "Privacy statement"}
-        </button>
+        </a>
       </li>
     </ul>
   </div>
@@ -524,8 +539,11 @@ export default function App() {
     </p>
 
     <p style={{ fontSize: "14px", marginTop: "10px" }}>
-      📞 06-25472971<br />
-      ✉️ marcelboksautobedrijf@gmail.com
+      📞 <a className="text-link" href="tel:+31625472971">06-25472971</a><br />
+      ✉️{" "}
+      <a className="text-link" href="mailto:marcelboksautobedrijf@gmail.com">
+        marcelboksautobedrijf@gmail.com
+      </a>
     </p>
   </div>
   <div className="contact-buttons">

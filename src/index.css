@@ -85,6 +85,48 @@ button:focus-visible {
   text-decoration: underline;
 }
 
+/* Zelfde vorm als de knoppen */
+.nav-link,
+.nav-link:hover {
+  display: inline-block;
+  padding: 0.6em 1.2em;
+  color: white;
+  font-size: 16px;
+  line-height: normal;
+}
+
+.page-title {
+  margin: 0.83em 0;
+  font-size: 1.5em;
+  line-height: 1.5;
+}
+
+.map {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  height: 250px;
+  margin-top: 15px;
+  border: 0;
+  border-radius: 10px;
+}
+
+.map-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  text-align: center;
+  font-size: 14px;
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+.route-link {
+  display: inline-block;
+  margin-top: 10px;
+}
+
 .site-nav {
   display: flex;
   flex-wrap: wrap;
@@ -112,7 +154,12 @@ button:focus-visible {
 
 .appointment-form {
   display: grid;
-  gap: 10px;
+  gap: 14px;
+}
+
+.appointment-form label {
+  display: grid;
+  gap: 4px;
 }
 
 /* 16px voorkomt dat iPhone en iPad inzoomen zodra je een veld aantikt */
@@ -226,9 +273,8 @@ button:focus-visible {
     transform: none;
     transition: transform 0.25s ease;
   }
-  .site-nav button:not(.menu-close) {
+  .site-nav .nav-link {
     padding: 14px 16px;
-    text-align: left;
   }
   .menu-backdrop {
     position: fixed;
